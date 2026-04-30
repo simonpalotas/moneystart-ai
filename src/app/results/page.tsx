@@ -1,27 +1,40 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, Calendar, Lightbulb, Rocket, ArrowLeft, Download, Share2 } from "lucide-react";
 import Link from "next/link";
 
+interface DailyStep {
+  day: string;
+  task: string;
+  detail: string;
+}
+
+interface PlanData {
+  id: string;
+  method: string;
+  description: string;
+  dailySteps: DailyStep[];
+  topActions: string[];
+}
+
 export default function ResultsPage() {
-  // Mock data for the demonstration
-  const result = {
-    method: "Niche Content Creation & Affiliate Marketing",
-    description: "Based on your interest in fitness and writing skills, we recommend starting a niche review blog and social media presence focused on home workout equipment.",
-    dailySteps: [
-      { day: "Day 1-2", task: "Niche Research & Domain Setup", detail: "Identify 5 low-competition keywords and set up a simple WordPress or Ghost blog." },
-      { day: "Day 3-5", task: "Content Creation", detail: "Write 3 high-quality 'Best of' articles and create 5 short-form videos for TikTok/Reels." },
-      { day: "Day 6-7", task: "Affiliate Program Sign-up", detail: "Apply to Amazon Associates and 2 specific fitness equipment affiliate programs." },
-      { day: "Day 8-10", task: "Social Distribution", detail: "Post daily videos and link back to your blog articles. Engage with 20 niche influencers." },
-      { day: "Day 11-14", task: "Optimization", detail: "Review analytics, update top-performing posts, and scale content production." },
-    ],
-    topActions: [
-      "Purchase a domain name related to your niche",
-      "Create a dedicated Instagram/TikTok account",
-      "List 10 product ideas for your first reviews"
-    ]
-  };
+  const [result, setResult] = useState<PlanData | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const stored = localStorage.getItem("moneystart_last_plan");
+    if (stored) {
+      try {
+        setResult(JSON.parse(stored));
+      } catch {
+        setError("Failed to load plan data");
+      }
+    } else {
+      setError("No plan found. Please generate a plan first.");
+    }
+  }, []);
 
   const container = {
     hidden: { opacity: 0 },
@@ -37,6 +50,29 @@ export default function ResultsPage() {
     hidden: { opacity: 0, y: 20 },
     show: { opacity: 1, y: 0 }
   };
+
+  if (error) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 pt-12 pb-24 text-center">
+        <div className="p-8 rounded-3xl border border-red-500/20 bg-red-500/10">
+          <p className="text-red-400 mb-4">{error}</p>
+          <Link href="/generate" className="text-blue-400 hover:text-blue-300 font-medium">
+            ← Go to Generate Page
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!result) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 pt-12 pb-24 text-center">
+        <div className="p-8 rounded-3xl border border-white/10 bg-white/5">
+          <p className="text-gray-400">Loading your plan...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 pt-12 pb-24">

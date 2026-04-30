@@ -9,15 +9,32 @@ export default function AuthPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate auth
-    setTimeout(() => {
+    setError("");
+
+    try {
+      const response = await fetch("/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to send magic link");
+      }
+
+      // Store email for later use
+      localStorage.setItem("moneystart_email", email);
       setLoading(false);
       setSubmitted(true);
-    }, 1500);
+    } catch (err) {
+      setError("Something went wrong. Please try again.");
+      setLoading(false);
+    }
   };
 
   return (
@@ -34,6 +51,11 @@ export default function AuthPage() {
 
         {!submitted ? (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                {error}
+              </div>
+            )}
             <div>
               <label className="block text-sm font-medium text-gray-400 mb-1 ml-1">
                 Email Address
@@ -82,7 +104,7 @@ export default function AuthPage() {
               href="/dashboard"
               className="text-blue-400 hover:text-blue-300 text-sm font-medium transition-colors"
             >
-              Go to Dashboard (Demo)
+              Continue to Dashboard
             </Link>
           </motion.div>
         )}

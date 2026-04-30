@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 export default function GeneratePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     incomeGoal: "",
     timeAvailable: "1h",
@@ -18,14 +19,36 @@ export default function GeneratePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    
-    // In a real app, we'd call the API here
-    // For now, we'll just simulate it and redirect to results
-    setTimeout(() => {
-      // We'll pass the data via query params or state in a real app
-      // For this MVP demo, we'll just go to results
+    setError("");
+
+    try {
+      const email = localStorage.getItem("moneystart_email") || "anonymous";
+      
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          incomeGoal: Number(formData.incomeGoal),
+          timeAvailable: formData.timeAvailable,
+          skills: formData.skills,
+          interests: formData.interests,
+          email,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Failed to generate plan");
+      }
+
+      const result = await response.json();
+      // Store result for results page
+      localStorage.setItem("moneystart_last_plan", JSON.stringify(result));
       router.push("/results");
-    }, 2000);
+    } catch (err: any) {
+      setError(err.message || "Something went wrong. Please try again.");
+      setLoading(false);
+    }
   };
 
   return (
@@ -41,6 +64,12 @@ export default function GeneratePage() {
         onSubmit={handleSubmit}
         className="space-y-8 p-8 rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl"
       >
+        {error && (
+          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+            {error}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Income Goal */}
           <div className="space-y-2">
@@ -54,6 +83,7 @@ export default function GeneratePage() {
                 type="number"
                 required
                 placeholder="2000"
+                min="100"
                 value={formData.incomeGoal}
                 onChange={(e) => setFormData({ ...formData, incomeGoal: e.target.value })}
                 className="w-full pl-8 pr-4 py-3 bg-black/40 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
@@ -74,7 +104,7 @@ export default function GeneratePage() {
             >
               <option value="1h">1 hour or less</option>
               <option value="2h">2 hours</option>
-              <option value="3h">3+ hours</option>
+              <option value="3h+">3+ hours</option>
             </select>
           </div>
         </div>

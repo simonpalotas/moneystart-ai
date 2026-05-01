@@ -15,6 +15,7 @@ interface SavedPlan {
 
 export default function DashboardPage() {
   const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([]);
+  const [isPremium, setIsPremium] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -29,7 +30,8 @@ export default function DashboardPage() {
         const response = await fetch(`/api/plans?email=${encodeURIComponent(email)}`);
         if (response.ok) {
           const data = await response.json();
-          setSavedPlans(data);
+          setSavedPlans(data.plans || []);
+          setIsPremium(data.isPremium || false);
         }
       } catch (err) {
         console.error("Failed to fetch plans:", err);
@@ -44,6 +46,34 @@ export default function DashboardPage() {
   const handleLogout = () => {
     localStorage.removeItem("moneystart_email");
     window.location.href = "/";
+  };
+
+  const handleUpgrade = async () => {
+    const email = localStorage.getItem("moneystart_email");
+    if (!email) {
+      window.location.href = "/auth";
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        alert("Failed to create checkout session");
+      }
+    } catch (err) {
+      console.error("Upgrade error:", err);
+      alert("Something went wrong. Please try again.");
+    }
   };
 
   const stats = {
@@ -76,18 +106,35 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Sidebar info */}
         <div className="space-y-6">
-          <div className="p-6 rounded-2xl border border-yellow-500/20 bg-yellow-500/5">
-            <div className="flex items-center gap-2 mb-4">
-              <Crown className="w-5 h-5 text-yellow-500" />
-              <h2 className="font-bold text-yellow-500">Premium</h2>
+          {!isPremium && (
+            <div className="p-6 rounded-2xl border border-yellow-500/20 bg-yellow-500/5">
+              <div className="flex items-center gap-2 mb-4">
+                <Crown className="w-5 h-5 text-yellow-500" />
+                <h2 className="font-bold text-yellow-500">Premium</h2>
+              </div>
+              <p className="text-sm text-gray-400 mb-4">
+                Unlock advanced AI models, unlimited plan generation, and 1-on-1 expert coaching.
+              </p>
+              <button 
+                onClick={handleUpgrade}
+                className="w-full py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-yellow-900/20"
+              >
+                Upgrade Now
+              </button>
             </div>
-            <p className="text-sm text-gray-400 mb-4">
-              Unlock advanced AI models, unlimited plan generation, and 1-on-1 expert coaching.
-            </p>
-            <button className="w-full py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-yellow-900/20">
-              Upgrade Now
-            </button>
-          </div>
+          )}
+
+          {isPremium && (
+            <div className="p-6 rounded-2xl border border-green-500/20 bg-green-500/5">
+              <div className="flex items-center gap-2 mb-4">
+                <Crown className="w-5 h-5 text-green-500" />
+                <h2 className="font-bold text-green-500">Premium Active</h2>
+              </div>
+              <p className="text-sm text-gray-400">
+                You have unlimited access to all features.
+              </p>
+            </div>
+          )}
 
           <div className="p-6 rounded-2xl border border-white/5 bg-white/5">
             <h3 className="font-bold mb-4 flex items-center">

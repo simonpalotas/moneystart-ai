@@ -38,7 +38,7 @@ export default function GeneratePage() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || "Failed to generate plan");
+        throw new Error(data.message || data.error || "Failed to generate plan");
       }
 
       const result = await response.json();

@@ -13,7 +13,10 @@ export async function GET(request: Request) {
 
   try {
     const plans = query(`SELECT id, title, method, status, created_at as date FROM plans WHERE user_email = '${email}' ORDER BY created_at DESC`);
-    return NextResponse.json(plans);
+    const users = query(`SELECT is_premium FROM users WHERE email = '${email}'`);
+    const isPremium = users.length > 0 && users[0].is_premium === 1;
+    
+    return NextResponse.json({ plans, isPremium });
   } catch (error) {
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }

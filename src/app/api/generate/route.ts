@@ -8,6 +8,22 @@ export async function POST(request: Request) {
   try {
     const { incomeGoal, timeAvailable, skills, interests, email } = await request.json();
 
+    if (email) {
+      // Check premium status
+      const users = query(`SELECT is_premium FROM users WHERE email = '${email}'`);
+      const isPremium = users.length > 0 && users[0].is_premium === 1;
+
+      if (!isPremium) {
+        const recentPlans = query(`SELECT COUNT(*) as count FROM plans WHERE user_email = '${email}' AND created_at > datetime('now', '-30 days')`);
+        if (recentPlans[0].count >= 1) {
+          return NextResponse.json({ 
+            error: 'Free tier limit reached', 
+            message: 'Free users can only generate 1 plan per month. Upgrade to Premium for unlimited plans!' 
+          }, { status: 403 });
+        }
+      }
+    }
+
     const openai = new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
     });
